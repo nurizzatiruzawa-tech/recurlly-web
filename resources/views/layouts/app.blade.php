@@ -4,33 +4,48 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="color-scheme" content="light dark">
+        <script>
+            try {
+                var savedScheme = localStorage.getItem('color-scheme');
+                var resolvedScheme = (savedScheme === 'light' || savedScheme === 'dark') ? savedScheme : 'dark';
+                document.querySelector('meta[name="color-scheme"]').content = resolvedScheme;
+                document.documentElement.classList.toggle('dark', resolvedScheme === 'dark');
+                document.documentElement.classList.toggle('light', resolvedScheme === 'light');
+            } catch (e) {
+                document.documentElement.classList.add('dark');
+            }
+        </script>
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'Recurlly') }} - Subscription Tracker</title>
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <!-- Plus Jakarta Sans Fonts -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-        <!-- Scripts -->
+        <!-- Scripts & Styles -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans antialiased">
-        <div class="min-h-screen bg-gray-100">
-            @include('layouts.navigation')
+    <body x-data class="font-sans antialiased bg-[#F5F7FB] dark:bg-[#0B0C16] text-slate-900 dark:text-white min-h-screen flex flex-col selection:bg-[#EC4899] selection:text-white relative overflow-x-hidden transition-colors duration-200">
+        
+        <!-- Ambient Radial Glows -->
+        <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[500px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-pink-200/45 via-purple-200/25 to-transparent dark:from-purple-900/25 dark:via-pink-900/15 dark:to-transparent blur-3xl pointer-events-none -z-10"></div>
+        <div class="fixed top-1/4 -right-40 w-[600px] h-[600px] bg-purple-200/30 dark:bg-purple-950/25 rounded-full blur-3xl pointer-events-none -z-10"></div>
+        <div class="fixed bottom-10 -left-40 w-[600px] h-[600px] bg-pink-200/30 dark:bg-pink-950/20 rounded-full blur-3xl pointer-events-none -z-10"></div>
 
-            <!-- Page Heading -->
-            @isset($header)
-                <header class="bg-white shadow">
-                    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-                        {{ $header }}
-                    </div>
-                </header>
-            @endisset
+        <!-- Topbar Navigation -->
+        @include('layouts.navigation')
 
-            <!-- Page Content -->
-            <main>
-                {{ $slot }}
-            </main>
-        </div>
+        <!-- Page Content -->
+        <main class="flex-1 relative z-10">
+            {{ $slot }}
+        </main>
+
+        <!-- Global Modals & Notifications -->
+        @include('components.subscription-modal')
+        @include('components.delete-confirm-modal')
+        @include('components.logout-confirm-modal')
+        @include('components.toast')
     </body>
 </html>

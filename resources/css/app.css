@@ -1,3 +1,93 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+    color-scheme: light dark;
+
+    --bg-base: #F5F7FB;
+    --text-main: #0F172A;
+    --scrollbar-track: #F1F5F9;
+    --scrollbar-thumb: #CBD5E1;
+    --scrollbar-thumb-hover: #94A3B8;
+    --accent-brand: #EC4899;
+
+    @media (prefers-color-scheme: dark) {
+        --bg-base: #0B0C16;
+        --text-main: #FFFFFF;
+        --scrollbar-track: #0B0C16;
+        --scrollbar-thumb: #262942;
+        --scrollbar-thumb-hover: #373B5E;
+    }
+
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    accent-color: var(--accent-brand);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+html.dark {
+    color-scheme: dark;
+    --bg-base: #0B0C16;
+    --text-main: #FFFFFF;
+    --scrollbar-track: #0B0C16;
+    --scrollbar-thumb: #262942;
+    --scrollbar-thumb-hover: #373B5E;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+html.light {
+    color-scheme: light;
+    --bg-base: #F5F7FB;
+    --text-main: #0F172A;
+    --scrollbar-track: #F1F5F9;
+    --scrollbar-thumb: #CBD5E1;
+    --scrollbar-thumb-hover: #94A3B8;
+}
+
+@supports (color: light-dark(white, black)) {
+    :root {
+        --bg-base: light-dark(#F5F7FB, #0B0C16);
+        --text-main: light-dark(#0F172A, #FFFFFF);
+        --scrollbar-track: light-dark(#F1F5F9, #0B0C16);
+        --scrollbar-thumb: light-dark(#CBD5E1, #262942);
+        --scrollbar-thumb-hover: light-dark(#94A3B8, #373B5E);
+    }
+}
+
+@layer base {
+    body {
+        background-color: var(--bg-base);
+        color: var(--text-main);
+        -webkit-font-smoothing: antialiased;
+    }
+}
+
+/* Legacy scrollbar fallback for browsers without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--scrollbar-thumb-hover);
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+.glow-magenta {
+    box-shadow: 0 0 25px -4px rgba(236, 72, 153, 0.4);
+}
+
+.glow-purple {
+    box-shadow: 0 0 35px -5px rgba(139, 92, 246, 0.25);
+}

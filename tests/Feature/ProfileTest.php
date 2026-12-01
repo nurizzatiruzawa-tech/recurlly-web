@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -12,14 +14,17 @@ test('profile page is displayed', function () {
     $response->assertOk();
 });
 
-test('profile information can be updated', function () {
-    $user = User::factory()->create();
+test('profile name can be updated while email remains unchanged', function () {
+    $user = User::factory()->create([
+        'name' => 'Original Name',
+        'email' => 'original@example.com',
+    ]);
 
     $response = $this
         ->actingAs($user)
         ->patch('/profile', [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            'name' => 'Updated Name',
+            'email' => 'hacked@example.com',
         ]);
 
     $response
@@ -28,26 +33,43 @@ test('profile information can be updated', function () {
 
     $user->refresh();
 
-    $this->assertSame('Test User', $user->name);
-    $this->assertSame('test@example.com', $user->email);
-    $this->assertNull($user->email_verified_at);
+    $this->assertSame('Updated Name', $user->name);
+    // Email must NOT change because user is already logged in
+    $this->assertSame('original@example.com', $user->email);
 });
 
-test('email verification status is unchanged when the email address is unchanged', function () {
+test('user can upload and remove profile photo', function () {
+    Storage::fake('public');
+
     $user = User::factory()->create();
+
+    $file = UploadedFile::fake()->image('avatar.jpg', 100, 100);
 
     $response = $this
         ->actingAs($user)
         ->patch('/profile', [
-            'name' => 'Test User',
-            'email' => $user->email,
+            'name' => 'User With Photo',
+            'avatar' => $file,
         ]);
 
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect('/profile');
+    $response->assertSessionHasNoErrors()->assertRedirect('/profile');
 
-    $this->assertNotNull($user->refresh()->email_verified_at);
+    $user->refresh();
+    $this->assertNotNull($user->avatar);
+    Storage::disk('public')->assertExists($user->avatar);
+
+    // Now remove avatar
+    $removeResponse = $this
+        ->actingAs($user)
+        ->patch('/profile', [
+            'name' => 'User Without Photo',
+            'remove_avatar' => '1',
+        ]);
+
+    $removeResponse->assertSessionHasNoErrors()->assertRedirect('/profile');
+
+    $user->refresh();
+    $this->assertNull($user->avatar);
 });
 
 test('user can delete their account', function () {
@@ -61,7 +83,7 @@ test('user can delete their account', function () {
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect('/');
+        ->assertRedirect('/login');
 
     $this->assertGuest();
     $this->assertNull($user->fresh());
@@ -83,3 +105,4 @@ test('correct password must be provided to delete account', function () {
 
     $this->assertNotNull($user->fresh());
 });
+
