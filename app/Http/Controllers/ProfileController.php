@@ -7,6 +7,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -26,13 +28,42 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $user->name = $request->validated('name');
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        // Handle avatar removal
+        if ($request->boolean('remove_avatar')) {
+            if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
+                Storage::disk('public')->delete($user->avatar);
+            }
+            $user->avatar = null;
         }
 
-        $request->user()->save();
+        // Handle new avatar upload
+        if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            if ($file && $file->isValid()) {
+                if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
+                    Storage::disk('public')->delete($user->avatar);
+                }
+
+                $extension = $file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg';
+                $filename = 'avatars/' . Str::random(40) . '.' . strtolower($extension);
+
+                // Windows / Laragon fix: $file->getRealPath() can be empty or false,
+                // causing fopen() to throw ValueError: Path must not be empty.
+                // Using file contents via getPathname() / getContent() is robust and cross-platform.
+                $pathName = $file->getPathname();
+                $content = ($pathName && file_exists($pathName))
+                    ? file_get_contents($pathName)
+                    : $file->getContent();
+
+                Storage::disk('public')->put($filename, $content);
+                $user->avatar = $filename;
+            }
+        }
+
+        $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -50,11 +81,17 @@ class ProfileController extends Controller
 
         Auth::logout();
 
+        if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        $user->subscriptions()->delete();
+        $user->tokens()->delete();
         $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return Redirect::to('/');
+        return Redirect::to('/login')->with('status', 'Your account has been deleted successfully.');
     }
 }
